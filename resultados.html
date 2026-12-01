@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultados: índice de validação da plataforma</title>
+<style>
+  :root{--ink:#1f2933;--mut:#6b7a86;--line:#d9e0e6;--bg:#f6f8fa;--acc:#2b6cb0;--bad:#c53030}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,"Times New Roman",serif;color:var(--ink);background:var(--bg);line-height:1.45}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  header h1{margin:0;font-size:1.25rem}
+  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:18px;grid-template-columns:1fr}
+  @media(min-width:900px){main{grid-template-columns:2fr 3fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+  h2{font-size:1.05rem;margin:0 0 8px}
+  .sub{color:var(--mut);font-size:.88rem;margin:0 0 10px}
+  .big{font-size:3rem;font-weight:600;line-height:1;margin:4px 0}
+  .faixa{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;font-size:.9rem}
+  .dims{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+  .dim{text-align:center;border:1px solid var(--line);border-radius:6px;padding:8px 4px}
+  .dim b{display:block;font-size:1.25rem}.dim span{font-size:.75rem;color:var(--mut)}
+  canvas{display:block;margin:0 auto;max-width:100%}
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  td,th{border-top:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+  th{color:var(--mut);font-weight:normal}
+  .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+  .params label{display:block;font-size:.8rem;color:var(--mut)}
+  .params input,input[type=password],input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:4px;font:inherit}
+  .scale{display:flex;gap:4px}
+  .scale button{width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;font:inherit;font-size:.85rem}
+  .scale button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:.88rem}
+  .corte{padding:10px 12px;border-radius:6px;font-size:.9rem;margin-top:8px}
+  .corte.ok{background:#f0fff4;border:1px solid #9ae6b4}.corte.warn{background:#fffaf0;border:1px solid #fbd38d}.corte.bad{background:#fff5f5;border:1px solid #feb2b2}
+  .btn{padding:7px 12px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;font:inherit;font-size:.9rem}
+  .btn.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .err{color:var(--bad);font-size:.85rem}
+  .mut{color:var(--mut)}
+  details summary{cursor:pointer;color:var(--acc)}
+  .aberta{font-size:.85rem;border-top:1px solid var(--line);padding:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Resultados: índice de validação da plataforma Wayground</h1>
+  <div style="display:flex;gap:8px;align-items:center">
+    <input type="password" id="chave" placeholder="chave de acesso" style="width:180px">
+    <button class="btn primary" id="carregar">Carregar respostas</button>
+    <span class="mut" id="status"></span>
+  </div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2>Índice</h2>
+    <div id="out"><p class="mut">Informe a chave e carregue as respostas.</p></div>
+    <canvas id="radar" width="280" height="280"></canvas>
+    <div id="sens"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h2>Parâmetros</h2>
+    <p class="sub">Provisórios até a análise de juízes. Ficam salvos neste navegador.</p>
+    <div class="params">
+      <div><label>Peso P (%)</label><input type="number" id="wP" value="50"></div>
+      <div><label>Peso T (%)</label><input type="number" id="wT" value="20"></div>
+      <div><label>Peso G (%)</label><input type="number" id="wG" value="30"></div>
+      <div><label>Peso do risco</label><input type="number" id="wR" value="0.5" step="0.05" min="0" max="1"></div>
+      <div><label>R crítico (≥)</label><input type="number" id="Rcrit" value="0.8" step="0.05"></div>
+      <div><label>G mínimo (<)</label><input type="number" id="Gmin" value="0.4" step="0.05"></div>
+    </div>
+    <div class="err" id="pwarn"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h2>Rubrica documental (preenchida pelos codificadores)</h2>
+    <p class="sub">Governança: 1 = não se cumpre, 5 = cumpre-se plenamente. Risco: 1 = ausente, 5 = máximo (★ crítico).</p>
+    <div id="G"></div><div id="R" style="margin-top:8px"></div>
+  </div>
+</section>
+<section>
+  <div class="card">
+    <h2>Respostas dos professores</h2>
+    <div id="resumo" class="mut">Nenhuma resposta carregada.</div>
+    <table id="itens"></table>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h2>Perfil dos respondentes</h2>
+    <div id="perfil" class="mut">–</div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <details><summary>Respostas abertas (Blocos D e E)</summary><div id="abertas"></div></details>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <button class="btn" id="csv">Copiar tabela de respostas (CSV)</button>
+    <span class="mut" id="csvmsg"></span>
+  </div>
+</section>
+</main>
+
+<script>
+// Cole aqui a mesma URL do aplicativo da web do Apps Script:
+const ENDPOINT = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT';
+
+const LAB = {
+ P:["Conteúdo correto, sem erros conceituais","Coerente com o que trabalho em sala","Mesma sequência e abordagem das aulas","Enunciados e alternativas bem formulados","Explicações e feedback bem fundamentados","Profundidade adequada à série","Cobre o currículo da série","Dialoga com o meu planejamento"],
+ T:["Fácil de usar","Estável e rápida na rede da escola","Funciona para diferentes condições de acesso","Recursos funcionam como prometido"],
+ M:["Dimensões claras","Nota ajudaria a escolher","Possível aplicar no meu contexto","Usaria a nota para decidir"],
+ G:["Termos de uso informam dados coletados e finalidade","Dados sob controle da rede, com exclusão ao fim do contrato","Professor seleciona, edita e cria atividades","Exportação de atividades e registros","Contrato e metas públicos"],
+ R:["Vigilância contínua (ranqueamento, relatórios nominais) ★","Metas substituem o planejamento do professor","Gamificação induz competição ou ansiedade","Ajuste automático reduz autonomia docente","Exclusão por falta de dispositivo ou internet ★"]
+};
+const CRIT_R=[0,4];
+let dados=[]; const rub={};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+
+function buildRub(){
+  const saved=load('rubrica',{});
+  for(const d of ['G','R']){const box=document.getElementById(d);box.innerHTML=`<b style="font-size:.9rem">${d==='G'?'Governança (G)':'Risco (R)'}</b>`;
+    LAB[d].forEach((txt,i)=>{const id=d+(i+1);rub[id]=saved[id]??null;
+      const row=document.createElement('div');row.className='item';row.innerHTML=`<span>${id}. ${txt}</span>`;
+      const sc=document.createElement('div');sc.className='scale';
+      for(let v=1;v<=5;v++){const b=document.createElement('button');b.type='button';b.textContent=v;if(rub[id]===v)b.classList.add('on');
+        b.onclick=()=>{rub[id]=v;[...sc.children].forEach(c=>c.classList.toggle('on',+c.textContent===v));store('rubrica',rub);calc();};sc.appendChild(b);}
+      row.appendChild(sc);box.appendChild(row);});}
+}
+function params(){
+  const ids=['wP','wT','wG','wR','Rcrit','Gmin'];const saved=load('params',null);
+  if(saved&&!params.loaded){ids.forEach(i=>{if(saved[i]!=null)document.getElementById(i).value=saved[i]});params.loaded=true;}
+  const g=id=>parseFloat(document.getElementById(id).value);
+  const p={wP:g('wP')/100,wT:g('wT')/100,wG:g('wG')/100,wR:g('wR'),Rcrit:g('Rcrit'),Gmin:g('Gmin')};
+  store('params',Object.fromEntries(ids.map(i=>[i,document.getElementById(i).value])));
+  const s=p.wP+p.wT+p.wG;document.getElementById('pwarn').textContent=Math.abs(s-1)>0.001?`Pesos somam ${Math.round(s*100)}%; precisam somar 100%.`:'';
+  p.ok=Math.abs(s-1)<=0.001;return p;
+}
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));};
+function col(id){return dados.map(r=>parseFloat(r[id])).filter(v=>!isNaN(v));}
+function dimFromItems(d,n){const ms=[];for(let i=1;i<=n;i++){const m=mean(col(d+i));if(m!=null)ms.push(m);}return ms.length===n?(mean(ms)-1)/4:null;}
+function dimFromRub(d){const v=LAB[d].map((_,i)=>rub[d+(i+1)]);if(v.some(x=>x==null))return null;return (mean(v)-1)/4;}
+function indice(P,T,G,R,p){const ib=p.wP*P+p.wT*T+p.wG*G-p.wR*R;return 100*(ib+p.wR)/(1+p.wR);}
+function faixa(I){return I<40?['insuficiente','#c53030']:I<60?['limitado','#b7791f']:I<80?['adequado','#2b6cb0']:['recomendado','#2f855a'];}
+function alfa(d,n){ // alfa de Cronbach
+  const rows=dados.map(r=>Array.from({length:n},(_,i)=>parseFloat(r[d+(i+1)]))).filter(a=>a.every(v=>!isNaN(v)));
+  if(rows.length<2)return null;const k=n;const itemVar=Array.from({length:k},(_,i)=>{const c=rows.map(r=>r[i]);const s=sd(c);return s*s;});
+  const tot=rows.map(r=>r.reduce((s,x)=>s+x,0));const vt=sd(tot)**2;if(!vt)return null;return k/(k-1)*(1-itemVar.reduce((s,x)=>s+x,0)/vt);
+}
+function calc(){
+  const p=params();const n=dados.length;
+  const S={P:dimFromItems('P',8),T:dimFromItems('T',4),G:dimFromRub('G'),R:dimFromRub('R')};
+  drawRadar(S);
+  const out=document.getElementById('out');
+  const dims=`<div class="dims">${['P','T','G','R'].map(k=>`<div class="dim"><b>${S[k]==null?'–':S[k].toFixed(2)}</b><span>${k}</span></div>`).join('')}</div>`;
+  if(!n||Object.values(S).some(v=>v==null)||!p.ok){
+    out.innerHTML=`<p class="mut">${n?n+' resposta(s) carregada(s). ':''}${S.G==null||S.R==null?'Preencha a rubrica de G e R. ':''}${!n?'Carregue as respostas. ':''}${!p.ok?'Corrija os pesos.':''}</p>`+dims;
+    document.getElementById('sens').innerHTML='';return;}
+  const I=indice(S.P,S.T,S.G,S.R,p);const [fx,c]=faixa(I);
+  const crit=CRIT_R.filter(i=>rub['R'+(i+1)]===5).map(i=>'R'+(i+1));
+  let corte,cls;
+  if(S.R>=p.Rcrit||crit.length){corte=`Não recomendada: ${S.R>=p.Rcrit?'risco '+S.R.toFixed(2)+' ≥ '+p.Rcrit:''}${S.R>=p.Rcrit&&crit.length?'; ':''}${crit.length?'item crítico no nível 5 ('+crit.join(', ')+')':''}.`;cls='bad';}
+  else if(S.G<p.Gmin){corte=`Recomendada com restrições: governança ${S.G.toFixed(2)} abaixo de ${p.Gmin}.`;cls='warn';}
+  else{corte='Sem regra de corte acionada.';cls='ok';}
+  out.innerHTML=`<div class="big">${I.toFixed(1)}</div><span class="faixa" style="background:${c}">${fx}</span> <span class="mut">com ${n} respondente(s)</span>${dims}<div class="corte ${cls}">${corte}</div>`;
+  const rows=['P','T','G','R'].map(k=>{const u={...S};u[k]=Math.min(1,S[k]+.1);const d={...S};d[k]=Math.max(0,S[k]-.1);
+    return `<tr><td>${k}</td><td>${(indice(u.P,u.T,u.G,u.R,p)-I).toFixed(1)}</td><td>${(indice(d.P,d.T,d.G,d.R,p)-I).toFixed(1)}</td></tr>`;}).join('');
+  document.getElementById('sens').innerHTML=`<table><tr><th>Sensibilidade local</th><th>+0,10</th><th>−0,10</th></tr>${rows}</table>`;
+}
+function tabelaItens(){
+  const n=dados.length;const t=document.getElementById('itens');
+  if(!n){t.innerHTML='';document.getElementById('resumo').textContent='Nenhuma resposta carregada.';return;}
+  const aP=alfa('P',8),aT=alfa('T',4);
+  document.getElementById('resumo').innerHTML=`<b>${n}</b> resposta(s). Alfa de Cronbach: Bloco B ${aP==null?'–':aP.toFixed(2)}, Bloco C ${aT==null?'–':aT.toFixed(2)} (mínimo 0,70).`;
+  let h='<tr><th>Item</th><th>n</th><th>Média (1-5)</th><th>DP</th><th>0-1</th></tr>';
+  for(const d of ['P','T','M']){LAB[d].forEach((txt,i)=>{const c=col(d+(i+1));const m=mean(c);
+    h+=`<tr><td>${d+(i+1)}. ${txt}</td><td>${c.length}</td><td>${m==null?'–':m.toFixed(2)}</td><td>${sd(c)==null?'–':sd(c).toFixed(2)}</td><td>${m==null?'–':((m-1)/4).toFixed(2)}</td></tr>`;});}
+  t.innerHTML=h;
+  const perf=['A1_formacao','A2_tempo','A3_etapa','A4_frequencia','A5_desafio','A6_metas'].map(k=>{const cnt={};dados.forEach(r=>{const v=r[k]||'(vazio)';cnt[v]=(cnt[v]||0)+1;});
+    return `<p style="margin:4px 0"><b>${k.split('_')[1]}</b>: ${Object.entries(cnt).map(([a,b])=>`${a} (${b})`).join('; ')}</p>`;}).join('');
+  document.getElementById('perfil').innerHTML=perf;
+  const ab=['D1_beneficios','D2_limitacoes','D3_autonomia','E1_mudaria','E2_sugestoes'];
+  document.getElementById('abertas').innerHTML=ab.map(k=>`<h3 style="font-size:.95rem;margin:10px 0 4px">${k}</h3>`+dados.map((r,i)=>r[k]?`<div class="aberta"><span class="mut">R${i+1}:</span> ${String(r[k]).replace(/</g,'&lt;')}</div>`:'').join('')).join('');
+}
+function drawRadar(S){
+  const c=document.getElementById('radar'),x=c.getContext('2d'),W=c.width,cx=W/2,cy=W/2,r=W*.36;x.clearRect(0,0,W,W);
+  for(let k=1;k<=4;k++){x.beginPath();for(let i=0;i<4;i++){const a=-Math.PI/2+i*Math.PI/2,rr=r*k/4;x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));}x.closePath();x.strokeStyle='#d9e0e6';x.stroke();}
+  x.fillStyle='#6b7a86';x.font='12px Georgia';x.textAlign='center';['P','T','G','R (invertido)'].forEach((l,i)=>{const a=-Math.PI/2+i*Math.PI/2;x.fillText(l,cx+(r+22)*Math.cos(a),cy+(r+22)*Math.sin(a)+4);});
+  const v=[S.P,S.T,S.G,S.R==null?null:1-S.R];if(v.some(z=>z==null))return;
+  x.beginPath();v.forEach((z,i)=>{const a=-Math.PI/2+i*Math.PI/2;x.lineTo(cx+r*z*Math.cos(a),cy+r*z*Math.sin(a));});x.closePath();
+  x.fillStyle='rgba(43,108,176,.25)';x.fill();x.strokeStyle='#2b6cb0';x.lineWidth=2;x.stroke();
+}
+document.getElementById('carregar').onclick=async()=>{
+  const st=document.getElementById('status');st.textContent='Carregando...';
+  try{const r=await fetch(ENDPOINT+'?chave='+encodeURIComponent(document.getElementById('chave').value));const j=await r.json();
+    if(!j.ok){st.textContent='Erro: '+j.erro;return;}dados=j.respostas;st.textContent=`${j.n} resposta(s), ${new Date().toLocaleTimeString('pt-BR')}`;tabelaItens();calc();}
+  catch(e){st.textContent='Falha ao carregar (verifique a URL e a chave).';}
+};
+document.getElementById('csv').onclick=async()=>{if(!dados.length)return;const head=Object.keys(dados[0]);
+  const csv=[head.join(';'),...dados.map(r=>head.map(h=>'"'+String(r[h]??'').replace(/"/g,'""')+'"').join(';'))].join('\n');
+  try{await navigator.clipboard.writeText(csv);document.getElementById('csvmsg').textContent='Copiado.';}catch(e){document.getElementById('csvmsg').textContent='Não foi possível copiar.';}};
+document.querySelectorAll('.params input').forEach(i=>i.addEventListener('input',calc));
+buildRub();calc();
+</script>
+</body>
+</html>
